@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Test dla palaczy — problemy</title>
+<style>
+  body { font-family: 'Segoe UI', Roboto, Arial, sans-serif; background:#f9fbfd; color:#222; margin:0; padding:0; }
+  header { background:#0b74de; color:white; padding:20px; text-align:center; }
+  header h1 { margin:0; font-size:1.8rem; }
+  main { max-width:900px; margin:20px auto; background:white; padding:20px; border-radius:12px; box-shadow:0 4px 12px rgba(0,0,0,0.08); }
+  .question { padding:16px 0; border-bottom:1px solid #eee; }
+  .qnum { font-weight:bold; margin-bottom:6px; color:#0b74de; }
+  .qtext { margin-bottom:10px; }
+  .scale { display:flex; justify-content:flex-start; gap:20px; align-items:center; margin-top:8px; }
+  .scale label { text-align:center; cursor:pointer; }
+  .scale input[type=radio] { display:none; }
+  .dot { width:20px; height:20px; border:2px solid #0b74de; border-radius:50%; display:inline-block; margin-top:6px; transition:background 0.2s; }
+  .scale input[type=radio]:checked + .dot { background:#0b74de; }
+  .controls { margin:24px 0; text-align:center; }
+  button { padding:12px 20px; border-radius:8px; border:0; font-size:1rem; cursor:pointer; background:#0b74de; color:white; transition:all 0.2s; }
+  button:hover { background:#095bb0; transform:translateY(-2px); }
+  button.secondary { background:#666; margin-left:12px; }
+  .result { margin-top:24px; padding:16px; border-radius:10px; background:#f1f6fc; border:1px solid #cfe0f5; }
+  .result h2 { margin-top:0; color:#0b74de; }
+  ol.top { padding-left:1.2rem; }
+  .motivation { margin-top:20px; padding:16px; background:#e0f0ff; border-left:4px solid #0b74de; border-radius:8px; line-height:1.5; }
+  .motivation p strong { color:#0b74de; }
+  .cta { margin-top:20px; text-align:center; }
+  .cta button { background: linear-gradient(90deg, #0b74de, #3399ff); font-size:1.2rem; padding:14px 28px; border-radius:10px; color:white; box-shadow:0 4px 8px rgba(0,0,0,0.15); cursor:pointer; transition:all 0.3s; }
+  .cta button:hover { background: linear-gradient(90deg, #095bb0, #2673cc); transform:translateY(-3px); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Test: Problemy osób palących</h1>
+</header>
+<main>
+  <p>Oceń każdy problem wybierając jedną z wartości (1 = wcale, 5 = bardzo). Wynik pokaże wszystkie najwyżej ocenione powody (minimum 3 pozycje).</p>
+
+  <form id="testForm">
+    <div id="questions"></div>
+    <div class="controls">
+      <button id="showResult" type="button">Pokaż wynik</button>
+      <button id="reset" type="button" class="secondary">Wyczyść</button>
+    </div>
+  </form>
+
+  <div id="resultArea" class="result" style="display:none"></div>
+</main>
+
+<script>
+const problems = [
+ "Wydawanie około tysiąca złotych miesięcznie",
+ "Szara cera",
+ "Podkrążone oczy",
+ "Nieświeży oddech",
+ "Osad na zębach",
+ "Przesiąknięte ubrania i rzeczy osobiste smrodem z papierosów",
+ "Wykluczenie społeczne (zakazy palenia w wielu miejscach)",
+ "Obniżenie odporności — częste przeziębienia",
+ "Żółty nalot na palcach",
+ "Krępujące napady kaszlu",
+ "Zbierająca się flegma w gardle",
+ "Wściekłość, nerwowość i niepokój przy braku nikotyny",
+ "Posuwanie się do kłamstw, by ukryć nałóg",
+ "Brak prawdziwego odpoczynku — przerwy na papierosa nie dają realnego relaksu",
+ "Większe ryzyko nowotworów i poważnych chorób",
+ "Narażanie dzieci i bliskich na bierne palenie",
+ "Ograniczenie pocałunków i przytulania",
+ "Problemy w podróży (pociąg, autostrada — brak możliwości zapalenia)",
+ "Ciągłe szukanie miejsc do palenia",
+ "Ciągłe uczucie niezadowolenia z siebie"
+];
+
+const scaleValues = [1,2,3,4,5];
+
+function createQuestions(){
+  const container = document.getElementById('questions');
+  container.innerHTML = '';
+  problems.forEach((p, i) => {
+    const div = document.createElement('div');
+    div.className = 'question';
+    div.innerHTML = `
+      <div class="qnum">${i+1}.</div>
+      <div class="qtext">${escapeHtml(p)}</div>
+      <div class="scale">
+        ${scaleValues.map(v => `
+          <label>
+            <div>${v}</div>
+            <input type="radio" name="q${i}" value="${v}" />
+            <span class="dot"></span>
+          </label>
+        `).join('')}
+      </div>
+    `;
+    container.appendChild(div);
+  });
+}
+
+function readAnswers(){
+  return problems.map((p,i) => {
+    const sel = document.querySelector(`input[name=q${i}]:checked`);
+    return { text:p, score: sel ? Number(sel.value) : 0 };
+  });
+}
+
+function showResult(){
+  const answers = readAnswers();
+  const groups = {};
+  answers.forEach(a => { if(a.score>0){ groups[a.score] = groups[a.score]||[]; groups[a.score].push(a); }});
+  const scoresDesc = Object.keys(groups).map(Number).sort((a,b)=>b-a);
+  let result = [];
+  for(let i=0; i<scoresDesc.length && result.length < 3; i++){
+    result = result.concat(groups[scoresDesc[i]]);
+  }
+  if(result.length === 0){
+    result = answers.slice(0,3);
+  }
+  result.sort((a,b)=>b.score - a.score);
+  const res = document.getElementById('resultArea');
+  res.style.display='block';
+  res.innerHTML = `
+    <h2>Twój wynik</h2>
+    <p>Najbardziej uciążliwe problemy:</p>
+    <ol class="top">
+      ${result.map(r=>`<li>${escapeHtml(r.text)} — <strong>${r.score} pkt</strong></li>`).join('')}
+    </ol>
+    <div class="motivation">
+      <p><strong>Dziękujemy za szczerość 💙</strong></p>
+      <p>Te problemy, które wskazałeś, mogą naprawdę <strong>zniknąć</strong>. W naszym kursie uczymy, jak krok po kroku uwolnić się od nałogu, odzyskać zdrowie i poczucie kontroli.</p>
+      <p>Jeżeli jesteś zainteresowany kursem — <strong>zapisz ten wynik</strong>. Przyda Ci się w zadaniach podczas programu.</p>
+      <p>Już teraz zrobiłeś <strong>wielką robotę</strong> i duży krok ku <strong>wolności od papierosów 🚀</strong></p>
+    </div>
+    <div class="cta">
+      <button onclick="alert('Tutaj można podpiąć link do strony zakupu kursu')">📘 Dowiedz się więcej o kursie</button>
+    </div>
+  `;
+}
+
+function escapeHtml(s){ return String(s).replace(/[&<>"']/g, c=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+document.getElementById('showResult').addEventListener('click', showResult);
+document.getElementById('reset').addEventListener('click', ()=>{createQuestions(); document.getElementById('resultArea').style.display='none';});
+createQuestions();
+</script>
+</body>
+</html>
